@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Vine Sprint - Free HTML5 Game</title>
+  <meta name="description" content="Play Vine Sprint - Swipe to switch direction on zigzagging vines as the jungle backdrop zooms in and out.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0d2b0d">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Vine Sprint - Free HTML5 Game">
+  <meta property="og:description" content="Play Vine Sprint - Swipe to switch direction on zigzagging vines as the jungle backdrop zooms in and out.">
+  <meta property="og:url" content="https://balinti.github.io/vine-sprint/">
+  <meta property="og:image" content="https://balinti.github.io/vine-sprint/og-card.jpg">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Vine Sprint - Free HTML5 Game">
+  <meta name="twitter:description" content="Play Vine Sprint - Swipe to switch direction on zigzagging vines as the jungle backdrop zooms in and out.">
+  <meta name="twitter:image" content="https://balinti.github.io/vine-sprint/og-card.jpg">
+
+  <link rel="canonical" href="https://balinti.github.io/vine-sprint/">
+
+  <!-- AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4099346100621490" crossorigin="anonymous"></script>
+
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Vine Sprint",
+    "description": "Hyper-casual HTML5 game. Tap to toggle lanes on two-vine rails, dodge Snap Zones, collect coins, and survive as long as possible.",
+    "url": "https://balinti.github.io/vine-sprint/",
+    "genre": ["Hyper-casual", "Arcade"],
+    "gamePlatform": "Web Browser",
+    "applicationCategory": "Game",
+    "operatingSystem": "Any"
+  }
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #071a07;
+      --accent: #4cff6a;
+      --text: #c8f5c8;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    header {
+      width: 100%;
+      max-width: 420px;
+      padding: 10px 16px 4px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--accent);
+      text-shadow: 0 0 12px #4cff6a88;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 420 / 700;
+      flex-shrink: 0;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* DOM overlay buttons (gameover) */
+    #ui-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 48px;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    #ui-overlay.active {
+      display: flex;
+      pointer-events: all;
+    }
+
+    .ui-btn {
+      width: 220px;
+      padding: 12px 0;
+      border: none;
+      border-radius: 30px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .ui-btn:active { transform: scale(0.95); }
+
+    #btn-retry {
+      background: linear-gradient(135deg, #3ddc5a, #1aa83b);
+      color: #fff;
+      box-shadow: 0 4px 18px #3ddc5a66;
+    }
+
+    #btn-challenge {
+      background: linear-gradient(135deg, #1e6b3a, #0d3d1e);
+      color: var(--accent);
+      border: 1.5px solid #4cff6a55;
+    }
+
+    #btn-share {
+      background: transparent;
+      color: #8cffaa;
+      border: 1.5px solid #4cff6a33;
+      font-size: 0.85rem;
+    }
+
+    /* How-to below canvas */
+    #howto {
+      width: 100%;
+      max-width: 420px;
+      padding: 14px 20px 60px;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #7abf7a;
+    }
+
+    #howto h2 {
+      color: var(--accent);
+      font-size: 0.88rem;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    #howto ul { padding-left: 1.1em; }
+    #howto li { margin-bottom: 3px; }
+
+    @media (max-height: 700px) {
+      header { padding: 6px 16px 2px; }
+      header h1 { font-size: 0.95rem; }
+      #howto { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>VINE SPRINT</h1>
+</header>
+
+<div id="game-wrapper">
+  <canvas id="gameCanvas"></canvas>
+  <div id="ui-overlay">
+    <button class="ui-btn" id="btn-retry">RETRY</button>
+    <button class="ui-btn" id="btn-challenge">CHALLENGE A FRIEND</button>
+    <button class="ui-btn" id="btn-share">SHARE SCORE</button>
+  </div>
+</div>
+
+<section id="howto" aria-label="How to play">
+  <h2>HOW TO PLAY</h2>
+  <ul>
+    <li><strong>Tap / Space</strong> — toggle your queued lane for the next branch node.</li>
+    <li>Stay on your vine. Hit <span style="color:#ffe050">glowing Snap Zones</span> on the wrong lane and you fall.</li>
+    <li>Collect <span style="color:#ffd700">coins</span> and chain correct choices for a score multiplier.</li>
+    <li>Grab a <span style="color:#6af">Vine Knot</span> shield — it saves you once from a snap.</li>
+    <li>Milestone gates appear every 25 distance for bonus rewards.</li>
+  </ul>
+</section>
+
+<script>
+(function() {
+'use strict';
+
+// ─── Constants ────────────────────────────────────────────────
+const CANVAS_W = 420;
+const CANVAS_H = 700;
+const LS_HIGH   = 'vineSprintHighScore';
+const LS_STREAK = 'vineSprintBestStreak';
+const LS_NEAR   = 'vineSprintBestNear';
+
+// ─── Canvas Setup ─────────────────────────────────────────────
+const canvas = document.getElementById('gameCanvas');
+const ctx    = canvas.getContext('2d');
+const DPR    = Math.min(window.devicePixelRatio || 1, 2);
+
+canvas.width  = CANVAS_W * DPR;
+canvas.height = CANVAS_H * DPR;
+ctx.scale(DPR, DPR);
+
+// ─── URL Params ───────────────────────────────────────────────
+const params      = new URLSearchParams(location.search);
+const rivalScore  = parseInt(params.get('score') || '0', 10) || 0;
+const isChallenge = params.get('ref') === 'share';
+
+// ─── Persistence ──────────────────────────────────────────────
+let highScore  = parseInt(localStorage.getItem(LS_HIGH)   || '0', 10);
+let bestStreak = parseInt(localStorage.getItem(LS_STREAK) || '0', 10);
+let bestNear   = parseInt(localStorage.getItem(LS_NEAR)   || '0', 10);
+
+function saveHighScore(s) {
+  if (s > highScore) { highScore = s; localStorage.setItem(LS_HIGH, s); }
+}
+function saveBestStreak(s) {
+  if (s > bestStreak) { bestStreak = s; localStorage.setItem(LS_STREAK, s); }
+}
+function saveBestNear(s) {
+  if (s > bestNear) { bestNear = s; localStorage.setItem(LS_NEAR, s); }
+}
+
+// ─── Game State ───────────────────────────────────────────────
+let state = 'start'; // 'start' | 'playing' | 'gameover'
+let score, dist, mult, streak, nearMisses, shieldHeld;
+let lane;        // 0=left, 1=right (current lane on rails)
+let queuedLane;  // queued toggle for next node
+let scrollY;     // world scroll offset
+let speed;
+let gameHue;
+let shakeFrames, shakeMag;
+let freezeFrames;
+let deathScore;
+let milestoneNext;
+let rivalBeaten;
+let nearChain;
+
+// Generation state
+let segments   = [];
+let particles  = [];
+
+// ─── Lane Geometry ────────────────────────────────────────────
+const RAIL_LEFT  = 120;
+const RAIL_RIGHT = 300;
+const RAIL_CX    = (RAIL_LEFT + RAIL_RIGHT) / 2; // 210
+const LANE_X     = [RAIL_LEFT, RAIL_RIGHT];
+const RAIL_W     = 14;
+const PLAYER_Y   = CANVAS_H * 0.72;
+
+// ─── WebAudio (optional) ──────────────────────────────────────
+let audioCtx = null;
+let audioStarted = false;
+
+function initAudio() {
+  if (audioStarted) return;
+  audioStarted = true;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  } catch(e) { audioCtx = null; }
+}
+
+function playTone(freq, type, duration, vol=0.18, attack=0.01, decay=0.1) {
+  if (!audioCtx) return;
+  try {
+    const g = audioCtx.createGain();
+    const o = audioCtx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(0, audioCtx.currentTime);
+    g.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + attack);
+    g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + attack + decay);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + attack + decay + 0.05);
+  } catch(e) {}
+}
+
+function sfxTap()      { playTone(330, 'sine', 0.06, 0.12, 0.005, 0.06); }
+function sfxCoin()     { playTone(660, 'sine', 0.1,  0.13, 0.005, 0.08); playTone(880, 'sine', 0.12, 0.10, 0.01, 0.07); }
+function sfxNear()     { playTone(200, 'sawtooth', 0.12, 0.15, 0.005, 0.12); }
+function sfxShield()   { playTone(440, 'triangle', 0.15, 0.18, 0.01, 0.15); playTone(550, 'sine', 0.15, 0.14, 0.02, 0.12); }
+function sfxDeath()    { playTone(120, 'sawtooth', 0.3,  0.25, 0.005, 0.25); }
+function sfxMilestone(){ playTone(528, 'sine', 0.2, 0.18, 0.01, 0.2); playTone(660, 'sine', 0.22, 0.15, 0.02, 0.2); }
+
+// ─── Particles ────────────────────────────────────────────────
+const MAX_PARTICLES = 120;
+
+function spawnParticle(x, y, opts={}) {
+  if (particles.length >= MAX_PARTICLES) particles.splice(0, 5);
+  const count = opts.count || 6;
+  for (let i = 0; i < count; i++) {
+    const angle = (opts.angle != null ? opts.angle : Math.random() * Math.PI * 2);
+    const spread = opts.spread != null ? opts.spread : Math.PI * 2;
+    const a = angle - spread/2 + Math.random() * spread;
+    const spd = (opts.speed || 2) * (0.5 + Math.random() * 0.8);
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      life: 1,
+      decay: opts.decay || (0.03 + Math.random() * 0.03),
+      size: opts.size || (3 + Math.random() * 3),
+      color: opts.color || `hsl(${gameHue},90%,70%)`,
+      gravity: opts.gravity != null ? opts.gravity : 0.12,
+    });
+  }
+}
+
+function updateParticles() {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += p.gravity;
+    p.life -= p.decay;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ─── Screen Shake ─────────────────────────────────────────────
+function triggerShake(frames, mag) {
+  shakeFrames = Math.max(shakeFrames, frames);
+  shakeMag    = Math.max(shakeMag, mag);
+}
+
+// ─── Generation ───────────────────────────────────────────────
+// Each segment: { y, h, type:'rail'|'node'|'snap'|'coin'|'shield'|'milestone', lane, armed }
+// Segments in world coords, scroll down (increasing scrollY = player moves up world)
+
+const SEG_H_MIN = 60;
+const SEG_H_MAX = 120;
+const NODE_H    = 40;
+const SNAP_H    = 55;
+
+let genY;       // world y of last generated segment bottom
+
+function resetGen() {
+  segments = [];
+  genY = -CANVAS_H * 0.5; // start generating well above screen
+}
+
+function distFromScore() {
+  return Math.floor(dist);
+}
+
+function snapProbability() {
+  const d = distFromScore();
+  if (d < 20) return 0.12;
+  if (d < 40) return 0.22;
+  if (d < 70) return 0.35;
+  if (d < 100) return 0.45;
+  return 0.55;
+}
+
+function doubleSnapAllowed() {
+  return distFromScore() > 50;
+}
+
+function generateSegments() {
+  // Generate until 2 screens above viewport top
+  const targetY = scrollY - CANVAS_H;
+  while (genY > targetY) {
+    const h = SEG_H_MIN + Math.random() * (SEG_H_MAX - SEG_H_MIN);
+    // Decide type
+    const r = Math.random();
+    const sp = snapProbability();
+    let type = 'rail';
+    if (r < sp) type = 'snap';
+
+    // Place rail/snap segment on both lanes conceptually — snaps target one lane
+    const snapLane = Math.random() < 0.5 ? 0 : 1;
+    segments.push({
+      y: genY - h,
+      h,
+      type,
+      lane: type === 'snap' ? snapLane : -1,
+      armed: false,
+      hit: false,
+    });
+    genY -= h;
+
+    // Node after each rail or snap
+    segments.push({
+      y: genY - NODE_H,
+      h: NODE_H,
+      type: 'node',
+      lane: -1,
+      armed: false,
+      hit: false,
+    });
+    genY -= NODE_H;
+
+    // Occasionally insert a coin on a lane
+    if (Math.random() < 0.3) {
+      const coinLane = Math.random() < 0.5 ? 0 : 1;
+      segments.push({
+        y: genY - 30,
+        h: 30,
+        type: 'coin',
+        lane: coinLane,
+        armed: false,
+        hit: false,
+      });
+      genY -= 30;
+    }
+
+    // Rare shield pickup (only if not holding)
+    if (!shieldHeld && Math.random() < 0.04) {
+      segments.push({
+        y: genY - 30,
+        h: 30,
+        type: 'shield',
+        lane: Math.random() < 0.5 ? 0 : 1,
+        armed: false,
+        hit: false,
+      });
+      genY -= 30;
+    }
+
+    // Milestone
+    if (milestoneNext != null && genY <= -milestoneNext * 80) {
+      segments.push({
+        y: genY - 20,
+        h: 20,
+        type: 'milestone',
+        lane: -1,
+        armed: false,
+        hit: false,
+      });
+      genY -= 20;
+      milestoneNext += 25;
+    }
+  }
+}
+
+// ─── Game Init ────────────────────────────────────────────────
+function startGame() {
+  score       = 0;
+  dist        = 0;
+  mult        = 1;
+  streak      = 0;
+  nearMisses  = 0;
+  nearChain   = 0;
+  shieldHeld  = false;
+  lane        = 0;
+  queuedLane  = 0;
+  scrollY     = 0;
+  speed       = 2.4;
+  gameHue     = 120;
+  shakeFrames = 0;
+  shakeMag    = 4;
+  freezeFrames= 0;
+  deathScore  = 0;
+  milestoneNext = 25;
+  rivalBeaten = false;
+  particles   = [];
+
+  resetGen();
+  generateSegments();
+  state = 'playing';
+  hideOverlay();
+}
+
+// ─── Input ────────────────────────────────────────────────────
+function handleInput() {
+  initAudio();
+  if (state === 'start') {
+    startGame();
+    return;
+  }
+  if (state === 'gameover') {
+    startGame();
+    return;
+  }
+  if (state === 'playing') {
+    // Toggle queued lane
+    queuedLane = 1 - queuedLane;
+    sfxTap();
+    // Visual indicator particle
+    spawnParticle(LANE_X[queuedLane], PLAYER_Y - 20, {
+      count: 4,
+      speed: 1.5,
+      size: 2.5,
+      color: '#4cff6a',
+      decay: 0.06,
+      gravity: -0.05,
+    });
+  }
+}
+
+canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); handleInput(); });
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); handleInput(); }
+});
+
+// ─── Player Rect ──────────────────────────────────────────────
+function playerX() { return LANE_X[lane]; }
+
+// ─── Update ───────────────────────────────────────────────────
+const FIXED_DT = 1/60;
+let   accum    = 0;
+let   lastTime = 0;
+
+function update(dt) {
+  if (freezeFrames > 0) { freezeFrames--; return; }
+  if (shakeFrames > 0)  shakeFrames--;
+
+  // Speed ramp
+  speed = 2.4 + dist * 0.015 + Math.min(dist * 0.0003 * dist, 5);
+  speed = Math.min(speed, 12);
+
+  // Distance
+  dist += speed * FIXED_DT * 2;
+  score = Math.floor(dist * 10 + nearMisses * 5) * mult;
+
+  if (rivalScore > 0 && !rivalBeaten && score > rivalScore) {
+    rivalBeaten = true;
+    spawnParticle(CANVAS_W/2, CANVAS_H/2, { count: 20, speed: 4, color: '#ffe050', gravity: 0.06 });
+  }
+
+  // Scroll
+  scrollY += speed;
+
+  // Generate more segments
+  generateSegments();
+
+  // HSL cycling
+  gameHue = (gameHue + 0.05) % 360;
+
+  // Check collisions with segments
+  const playerTop    = PLAYER_Y - 18;
+  const playerBottom = PLAYER_Y + 18;
+  const playerWorldTop    = playerTop    + scrollY - CANVAS_H;
+  const playerWorldBottom = playerBottom + scrollY - CANVAS_H;
+  // Player world y (scrollY = 0 at start, increases)
+  // segment.y is world y (starts negative above start)
+  // screen y of segment = segment.y - scrollY + CANVAS_H  ... wait let me rethink.
+  // world: genY starts at -CANVAS_H*0.5, decreases (goes more negative = further ahead)
+  // player stays at PLAYER_Y on screen
+  // as scrollY increases, everything moves UP on screen
+  // screenY of world point wy = wy + scrollY + CANVAS_H
+  // player world Y = PLAYER_Y - CANVAS_H (constant, relative to world origin)
+
+  // Actually: screen_y = world_y + scrollY  (when scrollY=0, world_y=-CANVAS_H maps to screen 0)
+  // Let's define: screen_y(wy) = wy + scrollY + CANVAS_H
+  // player screen y = PLAYER_Y, so player world y = PLAYER_Y - CANVAS_H - scrollY... no
+  // Let's be concrete:
+  // At t=0: scrollY=0. genY starts at -CANVAS_H*0.5.
+  // screen_y = seg.y + scrollY + CANVAS_H
+  // As scrollY grows, segments appear from bottom and move up.
+
+  // Player is at PLAYER_Y on screen always. Player "world y" = PLAYER_Y - scrollY (shifts up in world as scrollY grows... wait)
+  // Actually player advances through world = scrollY grows = player's world position increases from the bottom
+  // screen_y of seg = seg.y + scrollY + CANVAS_H
+  // seg is "at player level" when seg.y + scrollY + CANVAS_H ≈ PLAYER_Y
+  // => seg.y ≈ PLAYER_Y - CANVAS_H - scrollY
+  // playerWorldY (for segment comparison) = PLAYER_Y - CANVAS_H - scrollY... but that goes very negative quickly.
+  // Hmm let me use a simpler formulation.
+
+  // screen_y(seg) = seg.y + scrollY + CANVAS_H
+  // player is at screen PLAYER_Y
+  // collision when seg.y + scrollY + CANVAS_H is between PLAYER_Y - 18 and PLAYER_Y + 18
+  // i.e. seg.y is between (PLAYER_Y - CANVAS_H - scrollY - 18) and (PLAYER_Y - CANVAS_H - scrollY + 18)
+
+  // Prune segments off screen (below player)
+  for (let i = segments.length - 1; i >= 0; i--) {
+    const seg = segments[i];
+    const ssy = seg.y + scrollY + CANVAS_H;
+    if (ssy > CANVAS_H + 60) {
+      segments.splice(i, 1);
+    }
+  }
+
+  for (const seg of segments) {
+    if (seg.hit) continue;
+    const ssy_top    = seg.y + scrollY + CANVAS_H;
+    const ssy_bottom = ssy_top + seg.h;
+
+    if (ssy_bottom < PLAYER_Y - 20 || ssy_top > PLAYER_Y + 20) continue;
+
+    // Segment is near player
+    if (seg.type === 'node') {
+      // Commit queued lane
+      if (lane !== queuedLane) {
+        lane = queuedLane;
+        streak++;
+        if (streak > 3) mult = Math.min(4, 1 + Math.floor(streak / 3));
+        spawnParticle(LANE_X[lane], PLAYER_Y, {
+          count: 6,
+          speed: 2.5,
+          color: `hsl(${gameHue+60},90%,70%)`,
+          gravity: -0.05,
+          spread: Math.PI,
+          angle: -Math.PI/2,
+          decay: 0.05,
+        });
+      }
+      seg.hit = true;
+
+    } else if (seg.type === 'snap') {
+      // Check: player on the snap lane? Then dies (unless shield)
+      if (lane === seg.lane) {
+        if (shieldHeld) {
+          // Shield saves!
+          shieldHeld = false;
+          seg.hit = true;
+          sfxShield();
+          streak = 0; mult = 1;
+          triggerShake(12, 8);
+          freezeFrames = 6;
+          spawnParticle(LANE_X[lane], PLAYER_Y, {
+            count: 20, speed: 4,
+            color: '#6af',
+            gravity: 0.04,
+            spread: Math.PI * 2,
+            decay: 0.03,
+          });
+        } else {
+          // Near-miss: player NOT on that lane = reward
+          // Actually if player IS on snap lane = death
+          triggerDeath();
+          return;
+        }
+      } else {
+        // Near-miss! Player avoided snap
+        if (!seg.armed) {
+          seg.armed = true;
+        }
+        // When segment passes through player on safe lane
+        if (ssy_top <= PLAYER_Y && ssy_bottom >= PLAYER_Y - 10) {
+          if (!seg.hit) {
+            seg.hit = true;
+            nearMisses++;
+            nearChain++;
+            score += 15 * mult;
+            sfxNear();
+            triggerShake(4, 3);
+            spawnParticle(LANE_X[1 - seg.lane], PLAYER_Y, {
+              count: 8, speed: 2,
+              color: '#ffe050',
+              decay: 0.05,
+              gravity: -0.06,
+              spread: Math.PI * 0.8,
+              angle: -Math.PI/2,
+            });
+          }
+        }
+      }
+
+    } else if (seg.type === 'coin') {
+      if (!seg.hit && lane === seg.lane) {
+        seg.hit = true;
+        score += 10 * mult;
+        sfxCoin();
+        spawnParticle(LANE_X[seg.lane], ssy_top + seg.h/2, {
+          count: 8, speed: 2.5,
+          color: '#ffd700',
+          gravity: -0.04,
+          decay: 0.055,
+          spread: Math.PI * 0.8,
+          angle: -Math.PI/2,
+        });
+      }
+
+    } else if (seg.type === 'shield') {
+      if (!seg.hit && lane === seg.lane && !shieldHeld) {
+        seg.hit = true;
+        shieldHeld = true;
+        sfxShield();
+        spawnParticle(LANE_X[seg.lane], ssy_top + seg.h/2, {
+          count: 14, speed: 3,
+          color: '#6af',
+          gravity: 0.02,
+          decay: 0.03,
+          spread: Math.PI * 2,
+        });
+      }
+
+    } else if (seg.type === 'milestone') {
+      if (!seg.hit) {
+        seg.hit = true;
+        score += 50 * mult;
+        sfxMilestone();
+        spawnParticle(CANVAS_W/2, PLAYER_Y - 30, {
+          count: 24, speed: 4,
+          color: `hsl(${gameHue+90},100%,70%)`,
+          gravity: 0.05,
+          decay: 0.025,
+          spread: Math.PI * 2,
+        });
+        triggerShake(6, 4);
+      }
+    }
+  }
+
+  updateParticles();
+}
+
+function triggerDeath() {
+  deathScore = score;
+  saveHighScore(score);
+  saveBestStreak(streak);
+  saveBestNear(nearMisses);
+  sfxDeath();
+  triggerShake(20, 12);
+  freezeFrames = 18;
+  spawnParticle(playerX(), PLAYER_Y, {
+    count: 20, speed: 5,
+    color: '#ff4455',
+    gravity: 0.15,
+    decay: 0.025,
+    spread: Math.PI * 2,
+  });
+  // Transition to gameover after freeze
+  setTimeout(() => {
+    state = 'gameover';
+    showOverlay();
+    captureScoreCard();
+  }, 500);
+}
+
+// ─── Rendering ────────────────────────────────────────────────
+let scoreCardDataURL = null;
+
+function captureScoreCard() {
+  // Draw score card on off-screen canvas
+  const oc = document.createElement('canvas');
+  oc.width  = 420 * 2;
+  oc.height = 260 * 2;
+  const oc2 = oc.getContext('2d');
+  oc2.scale(2, 2);
+
+  // Background
+  const grd = oc2.createLinearGradient(0, 0, 420, 260);
+  grd.addColorStop(0, '#071a07');
+  grd.addColorStop(1, '#0d3018');
+  oc2.fillStyle = grd;
+  oc2.fillRect(0, 0, 420, 260);
+
+  // Border
+  oc2.strokeStyle = '#4cff6a55';
+  oc2.lineWidth = 2;
+  oc2.strokeRect(2, 2, 416, 256);
+
+  // Title
+  oc2.fillStyle = '#4cff6a';
+  oc2.font = 'bold 22px system-ui';
+  oc2.textAlign = 'center';
+  oc2.fillText('VINE SPRINT', 210, 45);
+
+  oc2.fillStyle = '#c8f5c8';
+  oc2.font = 'bold 52px system-ui';
+  oc2.fillText(String(deathScore), 210, 115);
+
+  oc2.fillStyle = '#7abf7a';
+  oc2.font = '15px system-ui';
+  oc2.fillText(`Best: ${highScore}  |  Streak: ${streak}  |  Near-Misses: ${nearMisses}`, 210, 148);
+
+  oc2.fillStyle = '#4cff6a';
+  oc2.font = '13px system-ui';
+  oc2.fillText('balinti.github.io/vine-sprint', 210, 185);
+
+  oc2.fillStyle = '#3ddc5a33';
+  oc2.beginPath();
+  oc2.arc(210, 220, 20, 0, Math.PI * 2);
+  oc2.fill();
+
+  scoreCardDataURL = oc.toDataURL('image/png');
+}
+
+function drawBg() {
+  const grd = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+  grd.addColorStop(0, `hsl(${(gameHue+200)%360},40%,6%)`);
+  grd.addColorStop(1, `hsl(${gameHue},30%,10%)`);
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  // Parallax leaves (subtle background dots)
+  ctx.save();
+  ctx.globalAlpha = 0.06;
+  for (let i = 0; i < 18; i++) {
+    const bx = ((i * 73 + scrollY * 0.1) % CANVAS_W + CANVAS_W) % CANVAS_W;
+    const by = ((i * 51 + scrollY * 0.2) % CANVAS_H + CANVAS_H) % CANVAS_H;
+    ctx.fillStyle = '#4cff6a';
+    ctx.beginPath();
+    ctx.arc(bx, by, 4 + (i % 3) * 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function screenY(wy) {
+  return wy + scrollY + CANVAS_H;
+}
+
+function drawRails() {
+  // Two vertical rails
+  ctx.save();
+  ctx.lineWidth = RAIL_W;
+  ctx.lineCap   = 'round';
+
+  for (let l = 0; l < 2; l++) {
+    const x = LANE_X[l];
+    const g = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+    g.addColorStop(0, `hsl(${gameHue},70%,25%)`);
+    g.addColorStop(1, `hsl(${gameHue},70%,18%)`);
+    ctx.strokeStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, CANVAS_H);
+    ctx.stroke();
+
+    // Rail outline
+    ctx.lineWidth = RAIL_W + 4;
+    ctx.strokeStyle = `hsl(${gameHue},60%,10%)`;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, CANVAS_H);
+    ctx.stroke();
+
+    // Rail core
+    ctx.lineWidth = RAIL_W - 4;
+    ctx.strokeStyle = `hsl(${gameHue},70%,35%)`;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, CANVAS_H);
+    ctx.stroke();
+  }
+
+  // Vine cross-strands
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = `hsl(${gameHue},60%,22%)`;
+  const strandsY = ((scrollY * 0.6) % 40);
+  for (let y = strandsY; y < CANVAS_H; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(RAIL_LEFT, y);
+    ctx.bezierCurveTo(
+      RAIL_CX, y - 14,
+      RAIL_CX, y - 14,
+      RAIL_RIGHT, y
+    );
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSegments() {
+  const t = Date.now() / 1000;
+  for (const seg of segments) {
+    if (seg.hit && seg.type !== 'node') continue;
+    const sy = screenY(seg.y);
+    const ey = sy + seg.h;
+    if (ey < 0 || sy > CANVAS_H) continue;
+
+    if (seg.type === 'snap') {
+      // Glowing snap zone on one lane
+      const x = LANE_X[seg.lane];
+      const pulse = 0.55 + 0.45 * Math.sin(t * 8 + seg.y);
+      ctx.save();
+      ctx.shadowBlur = 16 * pulse;
+      ctx.shadowColor = '#ffe050';
+      ctx.fillStyle = `rgba(255,224,80,${0.7 * pulse})`;
+      ctx.beginPath();
+      ctx.roundRect(x - RAIL_W/2 - 2, sy, RAIL_W + 4, seg.h, 4);
+      ctx.fill();
+
+      // Danger stripe
+      ctx.fillStyle = `rgba(255,60,60,${0.4 * pulse})`;
+      ctx.beginPath();
+      ctx.roundRect(x - RAIL_W/2 - 2, sy + seg.h/2 - 3, RAIL_W + 4, 6, 3);
+      ctx.fill();
+      ctx.restore();
+
+      // Skull indicator above snap zone
+      const approachDist = PLAYER_Y - (sy + seg.h/2);
+      if (approachDist > 0 && approachDist < 160) {
+        const alpha = 1 - approachDist / 160;
+        ctx.save();
+        ctx.globalAlpha = alpha * pulse;
+        ctx.fillStyle = '#ffe050';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('✕', x, sy + seg.h/2 - 14);
+        ctx.restore();
+      }
+
+    } else if (seg.type === 'node') {
+      // Branch node ring that expands as player approaches
+      const nodeY = sy + seg.h/2;
+      const approachDist = Math.abs(PLAYER_Y - nodeY);
+      const approachFrac = Math.max(0, 1 - approachDist / 160);
+      const ringR = 10 + approachFrac * 14;
+      const ringAlpha = 0.3 + approachFrac * 0.7;
+
+      // Node on both rails
+      for (let l = 0; l < 2; l++) {
+        const nx = LANE_X[l];
+        ctx.save();
+        ctx.globalAlpha = ringAlpha;
+        ctx.strokeStyle = `hsl(${gameHue+60},100%,70%)`;
+        ctx.lineWidth   = 2.5;
+        ctx.shadowBlur  = 8;
+        ctx.shadowColor = `hsl(${gameHue+60},100%,70%)`;
+        ctx.beginPath();
+        ctx.arc(nx, nodeY, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Queued lane indicator
+        if (l === queuedLane && approachFrac > 0.3 && state === 'playing') {
+          ctx.save();
+          ctx.globalAlpha = approachFrac;
+          ctx.fillStyle = `hsl(${gameHue},100%,75%)`;
+          ctx.font = 'bold 11px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText('→', nx, nodeY + 4);
+          ctx.restore();
+        }
+      }
+      // Connector line between nodes
+      ctx.save();
+      ctx.globalAlpha = ringAlpha * 0.5;
+      ctx.strokeStyle = `hsl(${gameHue+60},80%,60%)`;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(RAIL_LEFT, nodeY);
+      ctx.lineTo(RAIL_RIGHT, nodeY);
+      ctx.stroke();
+      ctx.restore();
+
+    } else if (seg.type === 'coin') {
+      if (seg.hit) continue;
+      const cx = LANE_X[seg.lane];
+      const cy = sy + seg.h/2;
+      const bob = Math.sin(t * 4 + seg.y) * 3;
+      ctx.save();
+      ctx.shadowBlur  = 10;
+      ctx.shadowColor = '#ffd700';
+      ctx.fillStyle   = '#ffd700';
+      ctx.strokeStyle = '#fff8';
+      ctx.lineWidth   = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy + bob, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff8';
+      ctx.font = 'bold 8px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('¢', cx, cy + bob + 3);
+      ctx.restore();
+
+    } else if (seg.type === 'shield') {
+      if (seg.hit) continue;
+      const sx = LANE_X[seg.lane];
+      const sy2 = sy + seg.h/2;
+      const bob = Math.sin(t * 3 + seg.y) * 3;
+      const pulse = 0.7 + 0.3 * Math.sin(t * 5);
+      ctx.save();
+      ctx.shadowBlur  = 14 * pulse;
+      ctx.shadowColor = '#6af';
+      ctx.fillStyle   = `rgba(102,170,255,${0.85 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy2 + bob, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('K', sx, sy2 + bob + 3);
+      ctx.restore();
+
+    } else if (seg.type === 'milestone') {
+      if (seg.hit) continue;
+      const my = sy + seg.h/2;
+      const pulse = 0.6 + 0.4 * Math.sin(t * 6);
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      ctx.strokeStyle = `hsl(${(gameHue+120)%360},100%,70%)`;
+      ctx.lineWidth   = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(20, my);
+      ctx.lineTo(CANVAS_W - 20, my);
+      ctx.stroke();
+      ctx.fillStyle = `hsl(${(gameHue+120)%360},100%,75%)`;
+      ctx.font = 'bold 10px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('★ MILESTONE ★', CANVAS_W/2, my - 6);
+      ctx.restore();
+    }
+  }
+}
+
+function drawPlayer() {
+  const t = Date.now() / 1000;
+  const px = playerX();
+  const py = PLAYER_Y;
+
+  // Queued lane indicator ghost
+  if (queuedLane !== lane) {
+    const qx = LANE_X[queuedLane];
+    ctx.save();
+    ctx.globalAlpha = 0.25 + 0.1 * Math.sin(t * 6);
+    ctx.fillStyle = `hsl(${gameHue},80%,70%)`;
+    ctx.beginPath();
+    ctx.roundRect(qx - 9, py - 20, 18, 40, 9);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Streak trail
+  const trailLen = Math.min(streak * 4, 60);
+  if (trailLen > 5) {
+    const grad = ctx.createLinearGradient(px, py - trailLen, px, py);
+    grad.addColorStop(0, `hsla(${gameHue},90%,60%,0)`);
+    grad.addColorStop(1, `hsla(${gameHue},90%,60%,0.6)`);
+    ctx.save();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth   = 6;
+    ctx.lineCap     = 'round';
+    ctx.beginPath();
+    ctx.moveTo(px, py - trailLen);
+    ctx.lineTo(px, py);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Shield aura
+  if (shieldHeld) {
+    const sp = 0.5 + 0.5 * Math.sin(t * 7);
+    ctx.save();
+    ctx.strokeStyle = `rgba(102,170,255,${0.5 + 0.3*sp})`;
+    ctx.lineWidth   = 3;
+    ctx.shadowBlur  = 14;
+    ctx.shadowColor = '#6af';
+    ctx.beginPath();
+    ctx.arc(px, py, 24 + sp * 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Player capsule
+  const multColor = mult >= 4 ? '#ff6' : mult >= 3 ? '#fa0' : mult >= 2 ? '#4cf' : `hsl(${gameHue},90%,70%)`;
+  ctx.save();
+  ctx.shadowBlur  = 16 + mult * 4;
+  ctx.shadowColor = multColor;
+  ctx.fillStyle   = multColor;
+  ctx.beginPath();
+  ctx.roundRect(px - 11, py - 22, 22, 44, 11);
+  ctx.fill();
+
+  // Inner glow
+  ctx.fillStyle = '#ffffffcc';
+  ctx.beginPath();
+  ctx.arc(px, py - 8, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHUD() {
+  ctx.save();
+
+  // Score
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 28px system-ui';
+  ctx.textAlign = 'center';
+  ctx.shadowBlur = 8;
+  ctx.shadowColor = '#4cff6a';
+  ctx.fillText(String(score), CANVAS_W/2, 40);
+
+  // Multiplier
+  if (mult > 1) {
+    ctx.fillStyle = mult >= 4 ? '#ff6' : mult >= 3 ? '#fa0' : '#4cf';
+    ctx.font = 'bold 16px system-ui';
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.fillText(`×${mult}`, CANVAS_W/2, 60);
+  }
+
+  // Best
+  ctx.fillStyle = '#7abf7a';
+  ctx.font = '13px system-ui';
+  ctx.shadowBlur = 0;
+  ctx.textAlign = 'left';
+  ctx.fillText(`BEST ${highScore}`, 14, 36);
+
+  // Shield indicator
+  if (shieldHeld) {
+    ctx.fillStyle = '#6af';
+    ctx.font = '12px system-ui';
+    ctx.textAlign = 'left';
+    ctx.fillText('⬟ KNOT', 14, 56);
+  }
+
+  // Rival HUD
+  if (rivalScore > 0 && !rivalBeaten) {
+    ctx.fillStyle = '#ffe050';
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = 'right';
+    ctx.fillText(`RIVAL: ${rivalScore}`, CANVAS_W - 14, 36);
+  } else if (rivalBeaten) {
+    ctx.fillStyle = '#4cff6a';
+    ctx.font = 'bold 11px system-ui';
+    ctx.textAlign = 'right';
+    ctx.fillText('RIVAL BEATEN!', CANVAS_W - 14, 36);
+  }
+
+  // Near miss chain
+  if (nearChain >= 2) {
+    ctx.fillStyle = '#ffe050';
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = 'right';
+    ctx.shadowBlur = 6;
+    ctx.shadowColor = '#ffe050';
+    ctx.fillText(`NEAR ×${nearChain}`, CANVAS_W - 14, 56);
+  }
+
+  ctx.restore();
+}
+
+function drawStartScreen() {
+  ctx.save();
+
+  // Semi-transparent overlay
+  ctx.fillStyle = 'rgba(7,26,7,0.65)';
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  const t = Date.now() / 1000;
+
+  // Title
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 52px system-ui';
+  ctx.shadowBlur  = 24;
+  ctx.shadowColor = '#4cff6a';
+  ctx.fillStyle   = '#4cff6a';
+  ctx.fillText('VINE', CANVAS_W/2, CANVAS_H/2 - 40);
+  ctx.fillText('SPRINT', CANVAS_W/2, CANVAS_H/2 + 20);
+
+  // Subtitle
+  ctx.shadowBlur = 0;
+  ctx.fillStyle  = '#7abf7a';
+  ctx.font       = '15px system-ui';
+  ctx.fillText('Split & Snap', CANVAS_W/2, CANVAS_H/2 + 48);
+
+  // Challenge banner
+  if (isChallenge && rivalScore > 0) {
+    ctx.fillStyle   = '#ffe050';
+    ctx.font        = 'bold 13px system-ui';
+    ctx.shadowBlur  = 8;
+    ctx.shadowColor = '#ffe050';
+    ctx.fillText(`Can you beat ${rivalScore}?`, CANVAS_W/2, CANVAS_H/2 + 80);
+    ctx.shadowBlur = 0;
+  }
+
+  // Tap to start pulse
+  const alpha = 0.6 + 0.4 * Math.sin(t * 2.5);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle   = '#c8f5c8';
+  ctx.font        = 'bold 17px system-ui';
+  ctx.fillText('TAP TO START', CANVAS_W/2, CANVAS_H * 0.82);
+  ctx.globalAlpha = 1;
+
+  // Best score
+  if (highScore > 0) {
+    ctx.fillStyle = '#4cff6a';
+    ctx.font      = '13px system-ui';
+    ctx.fillText(`Best: ${highScore}`, CANVAS_W/2, CANVAS_H * 0.88);
+  }
+
+  ctx.restore();
+}
+
+function drawGameOverScreen() {
+  ctx.save();
+
+  ctx.fillStyle = 'rgba(7,26,7,0.75)';
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle   = '#ff4455';
+  ctx.font        = 'bold 28px system-ui';
+  ctx.shadowBlur  = 14;
+  ctx.shadowColor = '#ff4455';
+  ctx.fillText('GAME OVER', CANVAS_W/2, CANVAS_H/2 - 90);
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle  = '#fff';
+  ctx.font       = 'bold 56px system-ui';
+  ctx.shadowBlur = 10;
+  ctx.shadowColor= '#4cff6a';
+  ctx.fillText(String(deathScore), CANVAS_W/2, CANVAS_H/2 - 30);
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle  = '#7abf7a';
+  ctx.font       = '14px system-ui';
+  ctx.fillText(`Best: ${highScore}   Streak: ${streak}   Near-Misses: ${nearMisses}`, CANVAS_W/2, CANVAS_H/2 + 16);
+
+  ctx.restore();
+}
+
+// ─── DOM Overlay ──────────────────────────────────────────────
+const overlay     = document.getElementById('ui-overlay');
+const btnRetry    = document.getElementById('btn-retry');
+const btnChallenge= document.getElementById('btn-challenge');
+const btnShare    = document.getElementById('btn-share');
+
+function showOverlay() { overlay.classList.add('active'); }
+function hideOverlay() { overlay.classList.remove('active'); }
+
+btnRetry.addEventListener('click', (e) => { e.stopPropagation(); initAudio(); startGame(); });
+
+btnChallenge.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const url = `https://balinti.github.io/vine-sprint/?ref=share&score=${deathScore}&mode=daily`;
+  if (navigator.share) {
+    navigator.share({
+      title: 'Vine Sprint Challenge',
+      text: `Can you beat my score of ${deathScore}? Play Vine Sprint!`,
+      url,
+    }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(url).then(() => {
+      btnChallenge.textContent = 'LINK COPIED!';
+      setTimeout(() => { btnChallenge.textContent = 'CHALLENGE A FRIEND'; }, 2000);
+    }).catch(() => {
+      prompt('Copy this link:', url);
+    });
+  }
+});
+
+btnShare.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  const url = `https://balinti.github.io/vine-sprint/?ref=share&score=${deathScore}`;
+  if (navigator.share && scoreCardDataURL) {
+    try {
+      const blob = await (await fetch(scoreCardDataURL)).blob();
+      const file = new File([blob], 'vine-sprint-score.png', { type: 'image/png' });
+      await navigator.share({
+        title: 'Vine Sprint',
+        text: `I scored ${deathScore} on Vine Sprint! Can you beat me?`,
+        url,
+        files: [file],
+      });
+      return;
+    } catch(err) {
+      // fallback
+    }
+  }
+  // Fallback: download image + copy link
+  if (scoreCardDataURL) {
+    const a = document.createElement('a');
+    a.href = scoreCardDataURL;
+    a.download = 'vine-sprint-score.png';
+    a.click();
+  }
+  navigator.clipboard.writeText(url).catch(() => {});
+  btnShare.textContent = 'DOWNLOADED + LINK COPIED';
+  setTimeout(() => { btnShare.textContent = 'SHARE SCORE'; }, 2500);
+});
+
+// ─── Main Loop ────────────────────────────────────────────────
+function render(timestamp) {
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
+  lastTime = timestamp;
+
+  if (state === 'playing') {
+    accum += dt;
+    while (accum >= FIXED_DT) {
+      update(FIXED_DT);
+      accum -= FIXED_DT;
+    }
+  }
+
+  // Camera shake
+  let sx = 0, sy2 = 0;
+  if (shakeFrames > 0) {
+    sx  = (Math.random() - 0.5) * shakeMag;
+    sy2 = (Math.random() - 0.5) * shakeMag;
+    shakeMag = Math.max(1, shakeMag * 0.92);
+  }
+
+  ctx.save();
+  ctx.translate(sx, sy2);
+
+  drawBg();
+
+  if (state === 'playing' || state === 'gameover') {
+    drawRails();
+    drawSegments();
+    drawPlayer();
+    drawParticles();
+  }
+
+  if (state === 'playing') {
+    drawHUD();
+  }
+
+  if (state === 'start') {
+    drawRails();
+    drawStartScreen();
+  }
+
+  if (state === 'gameover') {
+    drawGameOverScreen();
+    drawParticles();
+  }
+
+  ctx.restore();
+
+  requestAnimationFrame(render);
+}
+
+requestAnimationFrame((ts) => { lastTime = ts; requestAnimationFrame(render); });
+
+})();
+</script>
+</body>
+</html>
